@@ -97,17 +97,31 @@ object PlaylistRepo {
 
     fun channels(id: String): List<Channel> {
         val f = file(id)
-        return if (f.exists()) M3uParser.parse(f.readText()) else emptyList()
+        if (!f.exists()) return emptyList()
+        return try {
+            f.bufferedReader().use { M3uParser.parse(it.lineSequence()) }
+        } catch (e: OutOfMemoryError) {
+            emptyList()
+        }
     }
 
     /** Descarga la lista de nuevo y guarda una copia local. */
     suspend fun refresh(p: Playlist): Result<Int> = withContext(Dispatchers.IO) {
         val r = runCatching {
-            val text = fetch(p.url)
-            val n = M3uParser.parse(text).size
-            if (n == 0) throw IOException("la lista no tiene canales válidos")
-            file(p.id).writeText(text)
-            n
+            val tmp = File(ctx.filesDir, "pl_${p.id}.tmp")
+            try {
+                download(p.url, tmp)
+                val n = tmp.bufferedReader().use { M3uParser.count(it.lineSequence()) }
+                if (n == 0) throw IOException("la lista no tiene canales válidos")
+                val dest = file(p.id)
+                dest.delete()
+                if (!tmp.renameTo(dest)) throw IOException("no se pudo guardar la lista")
+                n
+            } catch (e: OutOfMemoryError) {
+                throw IOException("la lista es demasiado grande para este equipo")
+            } finally {
+                tmp.delete()
+            }
         }
         r.onSuccess {
             p.channelCount = it
@@ -120,16 +134,19 @@ object PlaylistRepo {
         r
     }
 
-    private fun fetch(url: String): String {
+    /** Guarda la lista directo en un archivo, sin cargarla toda en memoria. */
+    private fun download(url: String, dest: File) {
         if (url.startsWith("content://") || url.startsWith("file://")) {
             val input = ctx.contentResolver.openInputStream(Uri.parse(url))
                 ?: throw IOException("no se pudo abrir el archivo")
-            return input.use { it.readBytes().toString(Charsets.UTF_8) }
+            input.use { i -> dest.outputStream().use { o -> i.copyTo(o, 64 * 1024) } }
+            return
         }
         val req = Request.Builder().url(url).header("User-Agent", Net.UA).build()
         Net.client.newCall(req).execute().use { resp ->
             if (!resp.isSuccessful) throw IOException("el servidor respondió ${resp.code}")
-            return resp.body?.string() ?: throw IOException("respuesta vacía")
+            val body = resp.body ?: throw IOException("respuesta vacía")
+            body.byteStream().use { i -> dest.outputStream().use { o -> i.copyTo(o, 64 * 1024) } }
         }
     }
 

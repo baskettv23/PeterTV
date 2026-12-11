@@ -4,8 +4,12 @@ object M3uParser {
     private val attrRegex = Regex("""([\w-]+)="([^"]*)"""")
     const val NO_GROUP = "Sin categoría"
 
-    fun parse(text: String): List<Channel> {
+    fun parse(text: String): List<Channel> = parse(text.lineSequence())
+
+    /** Lee línea por línea (sirve para listas enormes sin cargar todo el texto). */
+    fun parse(lines: Sequence<String>): List<Channel> {
         val out = ArrayList<Channel>()
+        val groups = HashMap<String, String>() // reutiliza el mismo texto de categoría
         var name: String? = null
         var logo: String? = null
         var group: String? = null
@@ -13,8 +17,8 @@ object M3uParser {
         var ua: String? = null
         var ref: String? = null
 
-        for (raw in text.removePrefix("﻿").lineSequence()) {
-            val line = raw.trim()
+        for (raw in lines) {
+            val line = raw.trim().removePrefix("\uFEFF")
             when {
                 line.isEmpty() -> Unit
                 line.startsWith("#EXTINF", ignoreCase = true) -> {
@@ -58,13 +62,24 @@ object M3uParser {
                     }
                     if (url.contains("://")) {
                         val title = name?.takeIf { it.isNotBlank() } ?: url.substringAfterLast('/')
-                        out.add(Channel(title, url, logo, group ?: extGrp ?: NO_GROUP, chUa, chRef))
+                        val g = group ?: extGrp ?: NO_GROUP
+                        out.add(Channel(title, url, logo, groups.getOrPut(g) { g }, chUa, chRef))
                     }
                     name = null; logo = null; group = null; extGrp = null; ua = null; ref = null
                 }
             }
         }
         return out
+    }
+
+    /** Cuenta canales sin crear objetos (para validar listas grandes). */
+    fun count(lines: Sequence<String>): Int {
+        var n = 0
+        for (raw in lines) {
+            val l = raw.trim()
+            if (l.isNotEmpty() && !l.startsWith("#") && l.contains("://")) n++
+        }
+        return n
     }
 
     /** El nombre del canal es lo que va después de la primera coma fuera de comillas. */

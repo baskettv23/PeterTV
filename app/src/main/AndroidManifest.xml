@@ -14,6 +14,7 @@
         android:banner="@drawable/banner"
         android:icon="@mipmap/ic_launcher"
         android:label="PeterTV"
+        android:largeHeap="true"
         android:supportsRtl="true"
         android:theme="@style/Theme.PeterTV"
         android:usesCleartextTraffic="true">

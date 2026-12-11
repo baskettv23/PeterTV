@@ -16,7 +16,8 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
 
     private lateinit var adapter: PlaylistAdapter
-    private lateinit var empty: TextView
+    private lateinit var empty: View
+    private lateinit var listsHeader: TextView
     private var urlField: EditText? = null
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -48,6 +49,12 @@ class MainActivity : AppCompatActivity() {
         btnUpdate.setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
 
         empty = findViewById(R.id.empty)
+        listsHeader = findViewById(R.id.listsHeader)
+        Palette.card(empty, Palette.PURPLE, 24f)
+        findViewById<android.widget.ImageView>(R.id.emptyIcon).setColorFilter(Palette.CYAN)
+        val btnEmptyAdd = findViewById<TextView>(R.id.btnEmptyAdd)
+        Palette.pill(btnEmptyAdd, Palette.PINK)
+        btnEmptyAdd.setOnClickListener { showEditDialog(null) }
         val rv = findViewById<RecyclerView>(R.id.list)
         rv.layoutManager = GridLayoutManager(this, spanFor(380))
         adapter = PlaylistAdapter(onOpen = { open(it) }, onMenu = { showOptions(it) })
@@ -71,6 +78,8 @@ class MainActivity : AppCompatActivity() {
         val l = PlaylistRepo.playlists()
         adapter.submit(l)
         empty.visibility = if (l.isEmpty()) View.VISIBLE else View.GONE
+        listsHeader.visibility = if (l.isEmpty()) View.GONE else View.VISIBLE
+        listsHeader.text = if (l.size == 1) "MI LISTA" else "MIS LISTAS · ${l.size}"
     }
 
     private fun open(p: Playlist) {

@@ -38,9 +38,9 @@ class PlaylistAdapter(
     override fun onBindViewHolder(h: VH, position: Int) {
         val p = items[position]
         val color = Palette.at(position)
-        Palette.card(h.itemView, color, 20f)
+        Palette.glowCard(h.itemView, color, 20f)
         Palette.focusZoom(h.itemView, 1.03f)
-        h.badge.background = Palette.circle(color)
+        h.badge.background = Palette.gradientCircle(color, Palette.at(position + 1))
         h.badge.text = p.name.trim().take(1).uppercase()
         h.name.text = p.name
         h.info.setTextColor(color)
@@ -52,7 +52,7 @@ class PlaylistAdapter(
         } else {
             h.error.visibility = View.GONE
         }
-        h.menu.background = Palette.circle(color)
+        h.menu.background = Palette.circle(Palette.withAlpha(color, 0xCC))
         h.itemView.setOnClickListener { onOpen(p) }
         h.itemView.setOnLongClickListener { onMenu(p); true }
         h.menu.setOnClickListener { onMenu(p) }

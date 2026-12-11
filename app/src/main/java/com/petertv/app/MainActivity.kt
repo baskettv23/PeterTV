@@ -18,6 +18,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var adapter: PlaylistAdapter
     private lateinit var empty: View
     private lateinit var listsHeader: TextView
+    private lateinit var statLists: TextView
+    private lateinit var statChannels: TextView
     private var urlField: EditText? = null
 
     private val pickFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -40,11 +42,25 @@ class MainActivity : AppCompatActivity() {
         PlaylistRepo.init(this)
         setContentView(R.layout.activity_main)
 
-        Palette.rainbowText(findViewById(R.id.title))
-        val btnAdd = findViewById<TextView>(R.id.btnAdd)
-        val btnUpdate = findViewById<TextView>(R.id.btnUpdate)
-        Palette.pill(btnAdd, Palette.PINK)
-        Palette.pill(btnUpdate, Palette.CYAN)
+        findViewById<View>(R.id.rainbowTop).background = android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT, Palette.ALL
+        )
+        findViewById<View>(R.id.headerDot).background =
+            Palette.gradientCircle(Palette.CYAN, Palette.PURPLE)
+        findViewById<TextView>(R.id.greeting).text = greeting()
+        Palette.gradient(
+            findViewById(R.id.hero),
+            intArrayOf(Palette.PURPLE, Palette.PINK, Palette.ORANGE),
+            22f,
+            android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+            focusable = false
+        )
+        statLists = findViewById(R.id.statLists)
+        statChannels = findViewById(R.id.statChannels)
+        val btnAdd = findViewById<View>(R.id.btnAdd)
+        val btnUpdate = findViewById<View>(R.id.btnUpdate)
+        Palette.gradient(btnAdd, intArrayOf(Palette.PINK, Palette.ORANGE))
+        Palette.gradient(btnUpdate, intArrayOf(Palette.CYAN, Palette.GREEN))
         btnAdd.setOnClickListener { showEditDialog(null) }
         btnUpdate.setOnClickListener { startActivity(Intent(this, UpdateActivity::class.java)) }
 
@@ -69,6 +85,15 @@ class MainActivity : AppCompatActivity() {
         reload()
     }
 
+    private fun greeting(): String {
+        val h = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+        return when (h) {
+            in 5..11 -> "¡Buenos días! ☀️"
+            in 12..18 -> "¡Buenas tardes! 🌤️"
+            else -> "¡Buenas noches! 🌙"
+        }
+    }
+
     private fun spanFor(itemDp: Int): Int {
         val dm = resources.displayMetrics
         return ((dm.widthPixels / dm.density) / itemDp).toInt().coerceAtLeast(1)
@@ -79,6 +104,8 @@ class MainActivity : AppCompatActivity() {
         adapter.submit(l)
         empty.visibility = if (l.isEmpty()) View.VISIBLE else View.GONE
         listsHeader.visibility = if (l.isEmpty()) View.GONE else View.VISIBLE
+        statLists.text = l.size.toString()
+        statChannels.text = String.format(java.util.Locale.US, "%,d", l.sumOf { it.channelCount })
         listsHeader.text = if (l.size == 1) "MI LISTA" else "MIS LISTAS · ${l.size}"
     }
 

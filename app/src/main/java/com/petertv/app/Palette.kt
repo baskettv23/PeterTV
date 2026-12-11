@@ -76,6 +76,53 @@ object Palette {
         }
     }
 
+    /** Fondo con degradado (con borde blanco al enfocar con el control). */
+    fun gradient(
+        v: View,
+        colors: IntArray,
+        radiusDp: Float = 20f,
+        orientation: GradientDrawable.Orientation = GradientDrawable.Orientation.TL_BR,
+        focusable: Boolean = true
+    ) {
+        val r = dp(v, radiusDp)
+        fun make(stroke: Boolean) = GradientDrawable(orientation, colors).apply {
+            cornerRadius = r
+            if (stroke) setStroke(dp(v, 3f).toInt(), Color.WHITE)
+        }
+        if (!focusable) {
+            v.background = make(false)
+            return
+        }
+        v.background = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), make(true))
+            addState(intArrayOf(android.R.attr.state_pressed), make(true))
+            addState(intArrayOf(), make(false))
+        }
+        focusZoom(v, 1.05f)
+    }
+
+    /** Tarjeta de lista: brillo de color a la izquierda que se desvanece. */
+    fun glowCard(v: View, color: Int, radiusDp: Float = 20f) {
+        val r = dp(v, radiusDp)
+        fun make(focused: Boolean) = GradientDrawable(
+            GradientDrawable.Orientation.LEFT_RIGHT,
+            intArrayOf(withAlpha(color, if (focused) 0x88 else 0x40), CARD, CARD)
+        ).apply {
+            cornerRadius = r
+            setStroke(dp(v, if (focused) 3f else 1.5f).toInt(), if (focused) Color.WHITE else withAlpha(color, 0x99))
+        }
+        v.background = StateListDrawable().apply {
+            addState(intArrayOf(android.R.attr.state_focused), make(true))
+            addState(intArrayOf(android.R.attr.state_pressed), make(true))
+            addState(intArrayOf(), make(false))
+        }
+    }
+
+    fun gradientCircle(a: Int, b: Int) =
+        GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(a, b)).apply {
+            shape = GradientDrawable.OVAL
+        }
+
     fun circle(color: Int) = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
         setColor(color)

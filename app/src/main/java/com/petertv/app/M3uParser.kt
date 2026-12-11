@@ -1,0 +1,82 @@
+package com.petertv.app
+
+object M3uParser {
+    private val attrRegex = Regex("""([\w-]+)="([^"]*)"""")
+    const val NO_GROUP = "Sin categoría"
+
+    fun parse(text: String): List<Channel> {
+        val out = ArrayList<Channel>()
+        var name: String? = null
+        var logo: String? = null
+        var group: String? = null
+        var extGrp: String? = null
+        var ua: String? = null
+        var ref: String? = null
+
+        for (raw in text.removePrefix("﻿").lineSequence()) {
+            val line = raw.trim()
+            when {
+                line.isEmpty() -> Unit
+                line.startsWith("#EXTINF", ignoreCase = true) -> {
+                    val attrs = HashMap<String, String>()
+                    for (m in attrRegex.findAll(line)) {
+                        attrs[m.groupValues[1].lowercase()] = m.groupValues[2]
+                    }
+                    logo = attrs["tvg-logo"]?.takeIf { it.isNotBlank() }
+                    group = attrs["group-title"]?.takeIf { it.isNotBlank() }
+                    name = titleOf(line) ?: attrs["tvg-name"]
+                }
+                line.startsWith("#EXTGRP:", ignoreCase = true) -> {
+                    extGrp = line.substring(8).trim().takeIf { it.isNotEmpty() }
+                }
+                line.startsWith("#EXTVLCOPT:", ignoreCase = true) -> {
+                    val opt = line.substring(11).trim()
+                    val key = opt.substringBefore('=').lowercase()
+                    val value = opt.substringAfter('=', "")
+                    when (key) {
+                        "http-user-agent" -> ua = value
+                        "http-referrer", "http-referer" -> ref = value
+                    }
+                }
+                line.startsWith("#") -> Unit
+                else -> {
+                    var url = line
+                    var chUa = ua
+                    var chRef = ref
+                    // Formato estilo Kodi: url|User-Agent=xxx&Referer=yyy
+                    if (url.contains('|')) {
+                        val headers = url.substringAfter('|')
+                        url = url.substringBefore('|')
+                        for (kv in headers.split('&')) {
+                            val k = kv.substringBefore('=').trim().lowercase()
+                            val v = kv.substringAfter('=', "").trim()
+                            when (k) {
+                                "user-agent" -> chUa = v
+                                "referer", "referrer" -> chRef = v
+                            }
+                        }
+                    }
+                    if (url.contains("://")) {
+                        val title = name?.takeIf { it.isNotBlank() } ?: url.substringAfterLast('/')
+                        out.add(Channel(title, url, logo, group ?: extGrp ?: NO_GROUP, chUa, chRef))
+                    }
+                    name = null; logo = null; group = null; extGrp = null; ua = null; ref = null
+                }
+            }
+        }
+        return out
+    }
+
+    /** El nombre del canal es lo que va después de la primera coma fuera de comillas. */
+    private fun titleOf(line: String): String? {
+        var inQuotes = false
+        for (i in line.indices) {
+            val c = line[i]
+            if (c == '"') inQuotes = !inQuotes
+            else if (c == ',' && !inQuotes) {
+                return line.substring(i + 1).trim().takeIf { it.isNotEmpty() }
+            }
+        }
+        return null
+    }
+}

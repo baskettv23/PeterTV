@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingLeft="24dp"
+    android:paddingTop="12dp"
+    android:paddingRight="24dp">
+
+    <EditText
+        android:id="@+id/inName"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Nombre (opcional)"
+        android:inputType="textCapWords"
+        android:singleLine="true" />
+
+    <EditText
+        android:id="@+id/inUrl"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:hint="Enlace de la lista (http://… .m3u)"
+        android:inputType="textUri"
+        android:singleLine="true" />
+
+    <TextView
+        android:id="@+id/btnPick"
+        style="@style/Pill"
+        android:layout_marginTop="12dp"
+        android:text="📁 Elegir archivo .m3u" />
+</LinearLayout>
